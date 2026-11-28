@@ -1,0 +1,13 @@
+[Unit]
+Description=CTUT LinAlg - Gunicorn
+After=network.target mysql.service redis.service
+
+[Service]
+User=ctut
+WorkingDirectory=/opt/ctut_linalg
+EnvironmentFile=/opt/ctut_linalg/.env
+ExecStart=/opt/ctut_linalg/.venv/bin/gunicorn config.wsgi:application -b 127.0.0.1:8000 --workers 3 --timeout 60
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

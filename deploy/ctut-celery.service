@@ -1,0 +1,13 @@
+[Unit]
+Description=CTUT LinAlg - Celery worker
+After=network.target mysql.service redis.service
+
+[Service]
+User=ctut
+WorkingDirectory=/opt/ctut_linalg
+EnvironmentFile=/opt/ctut_linalg/.env
+ExecStart=/opt/ctut_linalg/.venv/bin/celery -A config worker -l info --concurrency=2
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
