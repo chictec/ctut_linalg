@@ -1,0 +1,321 @@
+{% load static %}<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trực quan hóa Đại số tuyến tính – CTUT</title>
+<style>
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#1b2430; --muted:#5b6778; --brand:#0b5cad; --ok:#13795b; --bad:#b42318; --line:#dde3ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10151c; --card:#18202a; --ink:#e7ecf3; --muted:#9aa7b8; --brand:#6cb2ff; --ok:#4cc9a0; --bad:#ff8a80; --line:#2a3544; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }  /* để thuộc tính hidden luôn thắng các quy tắc display của trang */
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  main { max-width:1280px; margin:0 auto; padding:16px; }
+  h1 { margin:4px 0 2px; font-size:1.35rem; } h2 { font-size:1.02rem; margin:0 0 8px; }
+  .muted { color:var(--muted); font-size:.88rem; }
+  .layout { display:grid; grid-template-columns:230px 1fr; gap:14px; margin-top:12px; align-items:start; }
+  @media (max-width:900px) { .layout { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  .side button.tpl { display:block; width:100%; text-align:left; margin:0 0 6px; padding:9px 11px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; font:inherit; }
+  .side button.tpl:hover:not(:disabled) { border-color:var(--brand); }
+  .side button.tpl[aria-current=true] { border-color:var(--brand); background:rgba(11,92,173,.1); font-weight:600; }
+  .side button.tpl:disabled { opacity:.55; cursor:not-allowed; }
+  .badge { font-size:.7rem; padding:1px 7px; border-radius:999px; background:rgba(11,92,173,.14); color:var(--brand); margin-left:6px; font-weight:600; }
+  .badge.soon { background:rgba(128,128,128,.2); color:var(--muted); }
+  .work { display:grid; grid-template-columns:330px 1fr; gap:14px; align-items:start; }
+  @media (max-width:1100px) { .work { grid-template-columns:1fr; } }
+  .ctl { margin:10px 0; }
+  .ctl .row { display:grid; grid-template-columns:54px 1fr 74px; gap:8px; align-items:center; margin:4px 0; }
+  .ctl .row label { font-size:.85rem; color:var(--muted); }
+  .ctl input[type=range] { width:100%; }
+  .ctl input[type=number] { width:100%; padding:5px 6px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
+  .ctl .grp { font-weight:600; font-size:.9rem; margin-top:12px; }
+  #plot { width:100%; height:600px; }
+  @media (max-width:700px) { #plot { height:420px; } }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  button.btn { padding:8px 12px; border-radius:8px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; font:inherit; }
+  button.btn.secondary { background:transparent; color:var(--brand); }
+  button.btn:disabled { opacity:.5; cursor:not-allowed; }
+  dl.facts { margin:0; display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; }
+  dl.facts dt { color:var(--muted); font-size:.88rem; } dl.facts dd { margin:0; }
+  .alert { border:1px solid var(--bad); color:var(--bad); border-radius:8px; padding:8px 12px; margin:0 0 10px; }
+  ol.prompts { margin:0; padding-left:20px; } ol.prompts li { margin:5px 0; }
+  .saved-item { display:flex; gap:8px; align-items:center; margin:5px 0; }
+  .saved-item button.open { flex:1; text-align:left; background:transparent; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+  .saved-item button.del { background:transparent; border:1px solid var(--line); color:var(--bad); border-radius:8px; padding:6px 9px; cursor:pointer; }
+  .loading { opacity:.6; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 8px; margin:10px 2px 0; }
+  .legend button { display:inline-flex; align-items:center; gap:7px; padding:3px 10px 3px 8px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink); font:inherit; font-size:.82rem; cursor:pointer; }
+  .legend button:hover { border-color:var(--brand); }
+  .legend button[aria-pressed=false] { opacity:.45; text-decoration:line-through; }
+  .legend svg { width:30px; height:12px; flex:none; }
+  .anim { display:flex; align-items:center; gap:12px; margin:12px 2px 0; flex-wrap:wrap; }
+  .anim .lbl { min-width:88px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .anim input[type=range] { flex:1 1 220px; min-width:140px; }
+</style>
+</head>
+<body>
+{% include "partials/topbar.html" %}
+<main id="main">
+  <h1>Trực quan hóa Đại số tuyến tính</h1>
+  <p class="muted" style="margin:0">Module 2 · Thay đổi tham số và quan sát hình thay đổi ngay. Hình được vẽ bằng Plotly.js trên trình duyệt; máy chủ chỉ trả dữ liệu JSON. Hiện có các mẫu 2D; 3D sẽ được bổ sung sau.</p>
+  <div class="layout">
+    <aside class="card side" aria-label="Danh sách mẫu">
+      <h2>Mẫu 2D</h2>
+      <div id="list2d"><span class="muted">Đang tải…</span></div>
+      <h2 style="margin-top:14px">Mẫu 3D</h2>
+      <div id="list3d"></div>
+    </aside>
+    <section aria-live="polite">
+      <div id="alert" class="alert" role="alert" hidden></div>
+      <div class="card" id="head" hidden>
+        <h2 id="tplTitle" style="font-size:1.15rem;margin-bottom:4px"></h2>
+        <div class="muted" id="tplDesc"></div>
+      </div>
+      <div class="work">
+        <div class="card" id="ctlCard" hidden>
+          <h2>Tham số</h2>
+          <div class="ctl" id="controls"></div>
+          <div class="actions">
+            <button class="btn secondary" id="btnReset" type="button">Đặt lại</button>
+            <button class="btn secondary" id="btnRefit" type="button" title="Đưa khung nhìn về vị trí mặc định">Căn khung lại</button>
+            <button class="btn secondary" id="btnLink" type="button">Sao chép liên kết</button>
+            <button class="btn secondary" id="btnPng" type="button">Tải ảnh PNG</button>
+            {% if logged_in %}<button class="btn" id="btnSave" type="button">Lưu cấu hình</button>{% endif %}
+          </div>
+        </div>
+        <div class="card" id="plotCard" hidden>
+          <div id="plot" role="img" aria-label="Đồ thị tương tác"></div>
+          <div class="anim" id="anim" hidden>
+            <button class="btn secondary" id="btnPlay" type="button" aria-pressed="false">▶ Chạy</button>
+            <span class="lbl" id="animLbl"></span>
+            <input type="range" id="animSlider" min="0" max="10" value="0" step="1" aria-label="Vị trí hoạt hình">
+          </div>
+          <div class="legend" id="legend" role="group" aria-label="Chú giải (bấm để ẩn hoặc hiện)"></div>
+        </div>
+      </div>
+      <div class="card" id="factsCard" hidden>
+        <h2>Số liệu và nhận xét</h2>
+        <dl class="facts" id="facts"></dl>
+        <ul class="muted" id="notes" style="margin:10px 0 0;padding-left:18px"></ul>
+      </div>
+      <div class="card" id="promptsCard" hidden>
+        <h2>Hãy thử</h2>
+        <ol class="prompts" id="prompts"></ol>
+      </div>
+      {% if logged_in %}
+      <div class="card" id="savedCard">
+        <h2>Cấu hình đã lưu của tôi</h2>
+        <div id="saved" class="muted">Chưa có cấu hình nào.</div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</main>
+{% url 'api_viz_templates' as u_templates %}{% url 'api_viz_render' as u_render %}{% url 'api_viz_saved' as u_saved %}{% url 'api_viz_track' as u_track %}{% url 'api_viz_session' as u_session %}
+<script>
+  window.LOGGED_IN = {{ logged_in|yesno:"true,false" }};
+  window.VIZ_URLS = {templates: "{{ u_templates }}", render: "{{ u_render }}", saved: "{{ u_saved }}", track: "{{ u_track }}", session: "{{ u_session }}"};
+</script>
+<script src="{% static 'visualization/plotly-cartesian.min.js' %}"></script>
+{% verbatim %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const URLS = window.VIZ_URLS, LOGGED = window.LOGGED_IN === true;
+  const S = { slug: null, tpl: null, params: null, uirev: 1, inflight: null, timer: null, interactions: 0, t0: Date.now(), templates: [], last: null,
+               hidden: new Set(), anim: null, frame: 0, playTimer: null };
+
+  function csrf() { const m = document.cookie.split('; ').find((r) => r.startsWith('csrftoken=')); return m ? decodeURIComponent(m.split('=')[1]) : ''; }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function showAlert(msg) { const a = $('alert'); a.textContent = msg || ''; a.hidden = !msg; }
+
+  // ---------- danh sách mẫu ----------
+  async function loadTemplates() {
+    const r = await fetch(URLS.templates); const d = await r.json();
+    S.templates = d.templates;
+    const l2 = $('list2d'), l3 = $('list3d'); l2.textContent = ''; l3.textContent = '';
+    S.templates.forEach((t) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tpl'; b.dataset.slug = t.slug;
+      b.appendChild(document.createTextNode(t.title));
+      const bd = document.createElement('span'); bd.className = 'badge' + (t.available ? '' : ' soon'); bd.textContent = t.available ? t.dimension + 'D' : 'sắp có'; b.appendChild(bd);
+      if (!t.available) { b.disabled = true; l3.appendChild(b); } else { b.addEventListener('click', () => selectTemplate(t.slug)); l2.appendChild(b); }
+    });
+  }
+
+  // ---------- ô điều khiển dựng từ param_schema ----------
+  function numRow(label, getV, setV, lo, hi, step) {
+    const row = document.createElement('div'); row.className = 'row';
+    const lab = document.createElement('label'); lab.textContent = label;
+    const rng = document.createElement('input'); rng.type = 'range'; rng.step = step;
+    const num = document.createElement('input'); num.type = 'number'; num.step = 'any'; num.min = -100; num.max = 100;
+    const sync = (v) => { const ext = Math.max(Math.abs(v), 0); rng.min = Math.min(lo, -Math.ceil(ext)); rng.max = Math.max(hi, Math.ceil(ext)); rng.value = v; };
+    const v0 = getV(); sync(v0); num.value = v0; lab.htmlFor = num.id = 'n' + Math.random().toString(36).slice(2, 8); rng.setAttribute('aria-label', label);
+    rng.addEventListener('input', () => { const v = parseFloat(rng.value); num.value = v; setV(v); });
+    num.addEventListener('input', () => { if (num.value.trim() === '' || !isFinite(parseFloat(num.value))) return; const v = parseFloat(num.value); sync(v); setV(v); });
+    row.append(lab, rng, num); return row;
+  }
+  function buildControls() {
+    const host = $('controls'); host.textContent = '';
+    const props = S.tpl.param_schema.properties;
+    Object.keys(props).forEach((key) => {
+      const sp = props[key];
+      if (sp.type === 'number') {
+        host.appendChild(numRow(sp.label || key, () => S.params[key], (v) => change(() => { S.params[key] = v; }), sp.min ?? -5, sp.max ?? 5, sp.step ?? 0.1));
+      } else if (sp.type === 'vector') {
+        const g = document.createElement('div'); g.className = 'grp'; g.textContent = sp.label || key; host.appendChild(g);
+        S.params[key].forEach((_, i) => host.appendChild(numRow((sp.label || key).split(' ').pop() + '[' + (i + 1) + ']', () => S.params[key][i], (v) => change(() => { S.params[key][i] = v; }), -5, 5, 0.1)));
+      } else if (sp.type === 'matrix') {
+        const g = document.createElement('div'); g.className = 'grp'; g.textContent = sp.label || key; host.appendChild(g);
+        S.params[key].forEach((rowv, i) => rowv.forEach((_, j) => host.appendChild(numRow('a' + (i + 1) + (j + 1), () => S.params[key][i][j], (v) => change(() => { S.params[key][i][j] = v; }), -5, 5, 0.1))));
+      } else if (sp.type === 'boolean') {
+        const row = document.createElement('div'); row.className = 'row'; row.style.gridTemplateColumns = '1fr';
+        const lab = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!S.params[key];
+        cb.addEventListener('change', () => change(() => { S.params[key] = cb.checked; }));
+        lab.append(cb, document.createTextNode(' ' + (sp.label || key))); row.appendChild(lab); host.appendChild(row);
+      }
+    });
+  }
+  function change(mutate) { mutate(); S.interactions++; schedule(); }
+  function schedule() { clearTimeout(S.timer); S.timer = setTimeout(render, 60); }
+
+  // ---------- chú giải và điều khiển hoạt hình (HTML, không dùng chú giải/thanh trượt của Plotly) ----------
+  const DASH = { solid: '', dash: '6 4', dot: '1.5 3.5', dashdot: '7 3 1.5 3' };
+  function swatch(it) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 30 12'); svg.setAttribute('aria-hidden', 'true');
+    let el;
+    if (it.kind === 'fill') { el = document.createElementNS(NS, 'rect'); el.setAttribute('x', 2); el.setAttribute('y', 1); el.setAttribute('width', 26); el.setAttribute('height', 10); el.setAttribute('fill', it.color); el.setAttribute('fill-opacity', '0.3'); el.setAttribute('stroke', it.color); el.setAttribute('stroke-width', '1.5'); }
+    else if (it.kind === 'marker') { el = document.createElementNS(NS, 'circle'); el.setAttribute('cx', 15); el.setAttribute('cy', 6); el.setAttribute('r', 4.5); el.setAttribute('fill', it.color); }
+    else { el = document.createElementNS(NS, 'line'); el.setAttribute('x1', 2); el.setAttribute('y1', 6); el.setAttribute('x2', 28); el.setAttribute('y2', 6); el.setAttribute('stroke', it.color); el.setAttribute('stroke-width', '3'); el.setAttribute('stroke-linecap', 'round'); if (DASH[it.dash]) el.setAttribute('stroke-dasharray', DASH[it.dash]); }
+    svg.appendChild(el); return svg;
+  }
+  function renderLegend(items) {
+    const host = $('legend'); host.textContent = '';
+    items.forEach((it) => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', S.hidden.has(it.name) ? 'false' : 'true');
+      b.append(swatch(it), document.createTextNode(it.name));
+      b.addEventListener('click', () => {
+        if (S.hidden.has(it.name)) S.hidden.delete(it.name); else S.hidden.add(it.name);
+        b.setAttribute('aria-pressed', S.hidden.has(it.name) ? 'false' : 'true');
+        if (window.Plotly) Plotly.restyle($('plot'), { visible: !S.hidden.has(it.name) }, it.traces);
+      });
+      host.appendChild(b);
+    });
+  }
+  function stopPlay() { clearInterval(S.playTimer); S.playTimer = null; const b = $('btnPlay'); b.textContent = '▶ Chạy'; b.setAttribute('aria-pressed', 'false'); }
+  function goFrame(i) {
+    const a = S.anim; if (!a) return; S.frame = i; $('animSlider').value = i; $('animLbl').textContent = a.texts[i];
+    if (window.Plotly) Plotly.animate($('plot'), [a.frames[i]], { mode: 'immediate', frame: { duration: 0, redraw: true }, transition: { duration: 0 } });
+  }
+  function setupAnim(a) {
+    stopPlay(); S.anim = a; $('anim').hidden = !a; if (!a) return;
+    const sl = $('animSlider'); sl.max = a.frames.length - 1; sl.value = a.active; S.frame = a.active; $('animLbl').textContent = a.texts[a.active];
+  }
+  $('animSlider').addEventListener('input', () => { stopPlay(); goFrame(parseInt($('animSlider').value, 10)); });
+  $('btnPlay').addEventListener('click', () => {
+    if (S.playTimer) { stopPlay(); return; }
+    const a = S.anim; if (!a) return; const b = $('btnPlay'); b.textContent = '⏸ Dừng'; b.setAttribute('aria-pressed', 'true');
+    S.playTimer = setInterval(() => goFrame((S.frame + 1) % a.frames.length), a.duration);
+  });
+
+  // ---------- vẽ ----------
+  function themed(layout) {
+    const fg = getComputedStyle(document.body).color, L = clone(layout);
+    L.paper_bgcolor = 'rgba(0,0,0,0)'; L.plot_bgcolor = 'rgba(0,0,0,0)'; L.autosize = true;
+    L.font = Object.assign({ color: fg, size: 12 }, L.font || {});
+    ['xaxis', 'yaxis'].forEach((a) => { L[a] = Object.assign({ gridcolor: 'rgba(128,128,128,0.22)', zerolinecolor: 'rgba(128,128,128,0.75)', linecolor: 'rgba(128,128,128,0.5)' }, L[a] || {}); });
+    L.uirevision = S.slug + ':' + S.uirev; return L;
+  }
+  async function render() {
+    if (S.inflight) S.inflight.abort();
+    const ctrl = new AbortController(); S.inflight = ctrl; $('plot').classList.add('loading');
+    try {
+      const r = await fetch(URLS.render, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ template: S.slug, params: S.params }), signal: ctrl.signal });
+      const d = await r.json();
+      if (!d.ok) { showAlert(d.error || 'Không dựng được hình.'); return; }
+      showAlert(''); S.last = d;
+      if (!window.Plotly) { showAlert('Không nạp được thư viện đồ thị (Plotly.js).'); return; }
+      const fig = d.figure;
+      d.legend.forEach((it) => { if (S.hidden.has(it.name)) it.traces.forEach((i) => { fig.data[i].visible = false; }); });
+      await Plotly.react($('plot'), { data: fig.data, layout: themed(fig.layout), frames: fig.frames || [], config: fig.config });
+      renderLegend(d.legend); setupAnim(d.animation);
+      showFacts(d); syncUrl();
+    } catch (e) { if (e.name !== 'AbortError') showAlert('Không kết nối được máy chủ. Vui lòng thử lại.'); }
+    finally { if (S.inflight === ctrl) { S.inflight = null; $('plot').classList.remove('loading'); } }
+  }
+  function showFacts(d) {
+    const dl = $('facts'); dl.textContent = '';
+    d.facts.forEach((f) => { const dt = document.createElement('dt'); dt.textContent = f.label; const dd = document.createElement('dd'); dd.textContent = f.value; dl.append(dt, dd); });
+    const ul = $('notes'); ul.textContent = ''; d.notes.forEach((n) => { const li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
+    $('factsCard').hidden = false;
+    $('plot').setAttribute('aria-label', S.tpl.title + '. ' + d.facts.map((f) => f.label + ': ' + f.value).join('. '));
+  }
+  function syncUrl() {
+    const u = new URL(location.href); u.searchParams.set('template', S.slug); u.searchParams.set('params', JSON.stringify(S.params));
+    history.replaceState(null, '', u);
+  }
+
+  // ---------- chọn mẫu, đặt lại, chia sẻ, lưu ----------
+  function reportSession() {
+    if (!LOGGED || !S.slug || (S.interactions === 0 && Date.now() - S.t0 < 3000)) return;
+    const body = JSON.stringify({ template: S.slug, params: S.params, n_interactions: S.interactions, duration_s: Math.round((Date.now() - S.t0) / 1000) });
+    fetch(URLS.session, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body }).catch(() => {});
+    S.interactions = 0; S.t0 = Date.now();
+  }
+  function selectTemplate(slug, params) {
+    const tpl = S.templates.find((t) => t.slug === slug && t.available); if (!tpl) return false;
+    reportSession();
+    S.slug = slug; S.tpl = tpl; S.params = clone(params || tpl.default_params); S.uirev = 1; S.interactions = 0; S.t0 = Date.now(); S.hidden = new Set(); stopPlay();
+    document.querySelectorAll('#list2d .tpl').forEach((b) => b.setAttribute('aria-current', b.dataset.slug === slug ? 'true' : 'false'));
+    $('tplTitle').textContent = tpl.title; $('tplDesc').textContent = tpl.description;
+    const ol = $('prompts'); ol.textContent = ''; (tpl.prompts || []).forEach((p) => { const li = document.createElement('li'); li.textContent = p; ol.appendChild(li); });
+    ['head', 'ctlCard', 'plotCard', 'promptsCard'].forEach((id) => { $(id).hidden = false; });
+    buildControls(); showAlert(''); render();
+    if (LOGGED) fetch(URLS.track, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: JSON.stringify({ template: slug }) }).catch(() => {});
+    return true;
+  }
+  async function loadSaved() {
+    if (!LOGGED) return; const host = $('saved'); if (!host) return;
+    const r = await fetch(URLS.saved); if (!r.ok) return; const d = await r.json(); host.textContent = '';
+    if (!d.saved.length) { host.textContent = 'Chưa có cấu hình nào.'; return; }
+    d.saved.forEach((s) => {
+      const row = document.createElement('div'); row.className = 'saved-item';
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'open';
+      open.textContent = s.title + ' · ' + new Date(s.created_at).toLocaleString('vi-VN'); open.addEventListener('click', () => selectTemplate(s.template, s.params));
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = 'Xóa'; del.setAttribute('aria-label', 'Xóa cấu hình đã lưu');
+      del.addEventListener('click', async () => { await fetch(URLS.saved + s.id + '/', { method: 'DELETE', headers: { 'X-CSRFToken': csrf() } }); loadSaved(); });
+      row.append(open, del); host.appendChild(row);
+    });
+  }
+  $('btnReset').addEventListener('click', () => { S.params = clone(S.tpl.default_params); buildControls(); S.interactions++; render(); });
+  $('btnRefit').addEventListener('click', () => { S.uirev++; render(); });
+  $('btnLink').addEventListener('click', async () => {
+    syncUrl(); const b = $('btnLink');
+    try { await navigator.clipboard.writeText(location.href); b.textContent = 'Đã sao chép'; } catch (e) { window.prompt('Sao chép liên kết:', location.href); }
+    setTimeout(() => { b.textContent = 'Sao chép liên kết'; }, 1600);
+  });
+  $('btnPng').addEventListener('click', () => { if (window.Plotly) Plotly.downloadImage($('plot'), { format: 'png', filename: S.slug, width: 1100, height: 900 }); });
+  const sv = $('btnSave');
+  if (sv) sv.addEventListener('click', async () => {
+    const r = await fetch(URLS.saved, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: JSON.stringify({ template: S.slug, params: S.params }) });
+    const d = await r.json(); if (d.ok) { sv.textContent = 'Đã lưu ★'; setTimeout(() => { sv.textContent = 'Lưu cấu hình'; }, 1600); loadSaved(); } else { showAlert(d.error || 'Không lưu được.'); }
+  });
+  window.addEventListener('pagehide', reportSession);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reportSession(); });
+
+  // ---------- khởi động ----------
+  (async function init() {
+    await loadTemplates();
+    const q = new URLSearchParams(location.search); let params = null;
+    if (q.get('params')) { try { params = JSON.parse(q.get('params')); } catch (e) { showAlert('Tham số trong liên kết không hợp lệ, dùng giá trị mặc định.'); } }
+    const first = S.templates.find((t) => t.available);
+    if (!selectTemplate(q.get('template') || (first && first.slug), params) && first) selectTemplate(first.slug);
+    loadSaved();
+  })();
+})();
+</script>
+{% endverbatim %}
+</body>
+</html>

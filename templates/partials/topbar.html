@@ -1,0 +1,80 @@
+{# Thanh topbar dùng chung. Mục đang xem được suy ra từ request.resolver_match, không cần truyền biến. #}
+{% with ns=request.resolver_match.namespace page=request.resolver_match.url_name %}
+<style>
+  .tb{background:var(--brand,#0b5cad);color:#fff;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;position:relative;z-index:50}
+  .tb *{box-sizing:border-box}
+  .tb-in{max-width:1180px;margin:0 auto;padding:0 16px;min-height:54px;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap}
+  .tb a{color:#fff;text-decoration:none}
+  .tb-brand{display:flex;align-items:center;gap:9px;font-weight:700;padding:8px 0;white-space:nowrap}
+  .tb-logo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.18);font-size:1.1rem}
+  .tb-nav{display:flex;gap:4px;flex-wrap:wrap}
+  .tb-nav a{padding:8px 12px;border-radius:8px;font-size:.95rem;opacity:.92}
+  .tb-nav a:hover{background:rgba(255,255,255,.14);opacity:1}
+  .tb-nav a[aria-current=page]{background:rgba(255,255,255,.22);opacity:1;font-weight:600}
+  .tb-sp{flex:1}
+  .tb-menu{position:relative}
+  .tb-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.55);font-size:.95rem;user-select:none}
+  .tb-menu>summary::-webkit-details-marker{display:none}
+  .tb-menu>summary:hover,.tb-menu[open]>summary{background:rgba(255,255,255,.16)}
+  .tb-menu>summary:focus-visible,.tb a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .tb-caret{font-size:.7rem;opacity:.85}
+  .tb-avatar{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--brand,#0b5cad);font-weight:700;font-size:.85rem}
+  .tb-role{font-size:.75rem;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.2)}
+  .tb-pop{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--card,#fff);color:var(--ink,#1b2430);border:1px solid var(--line,#dde3ec);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:8px}
+  .tb-pop p{margin:6px 8px 8px;font-size:.85rem;color:var(--muted,#5b6778)}
+  .tb-pop a,.tb-pop button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:8px;color:inherit;background:none;border:0;font:inherit;cursor:pointer}
+  .tb-pop a:hover,.tb-pop button:hover{background:rgba(11,92,173,.1)}
+  .tb-pop .tb-ico{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(11,92,173,.12);font-size:1rem}
+  .tb-pop small{display:block;color:var(--muted,#5b6778);font-size:.78rem}
+  .tb-pop hr{border:0;border-top:1px solid var(--line,#dde3ec);margin:6px 0}
+  .tb-skip{position:absolute;left:-999px;top:0;background:#fff;color:#000;padding:8px 12px;z-index:60}
+  .tb-skip:focus{left:8px;top:8px}
+  @media (max-width:640px){.tb-sp{display:none}.tb-menu{margin-left:auto}.tb-pop{right:0;min-width:230px}}
+</style>
+<header class="tb" role="banner">
+  <a class="tb-skip" href="#main">Bỏ qua điều hướng</a>
+  <div class="tb-in">
+    <a class="tb-brand" href="{% url 'solver:index' %}"><span class="tb-logo" aria-hidden="true">∑</span><span>CTUT · Đại số tuyến tính</span></a>
+    <nav class="tb-nav" aria-label="Điều hướng chính">
+      <a href="{% url 'solver:index' %}" {% if ns == 'solver' %}aria-current="page"{% endif %}>Giải toán từng bước</a>
+      <a href="{% url 'viz:index' %}" {% if ns == 'viz' %}aria-current="page"{% endif %}>Trực quan hóa</a>
+      {% if user.is_authenticated %}<a href="{% url 'classroom:index' %}" {% if ns == 'classroom' %}aria-current="page"{% endif %}>Lớp học</a>{% endif %}
+      {% if user.is_authenticated %}<a href="{% url 'dashboard' %}" {% if page == 'dashboard' or page == 'student_dashboard' or page == 'lecturer_dashboard' or page == 'research_dashboard' or page == 'admin_dashboard' %}aria-current="page"{% endif %}>Bảng điều khiển</a>{% endif %}
+    </nav>
+    <span class="tb-sp"></span>
+    {% if user.is_authenticated %}
+    <details class="tb-menu" id="tbUser">
+      <summary aria-label="Menu tài khoản">
+        <span class="tb-avatar" aria-hidden="true">{{ user.get_short_name|default:user.get_username|slice:":1"|upper }}</span>
+        <span>{{ user.get_full_name|default:user.get_username }}</span>
+        <span class="tb-role">{{ user.get_role_display }}</span><span class="tb-caret" aria-hidden="true">▾</span>
+      </summary>
+      <div class="tb-pop">
+        <a href="{% url 'dashboard' %}"><span class="tb-ico" aria-hidden="true">▦</span><span>Bảng điều khiển<small>Góc làm việc của bạn</small></span></a>
+        {% if user.is_staff %}<a href="/admin/"><span class="tb-ico" aria-hidden="true">⚙</span><span>Trang quản trị<small>Quản lý học phần, học liệu, bài kiểm tra</small></span></a>{% endif %}
+        <hr>
+        <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button type="submit"><span class="tb-ico" aria-hidden="true">⎋</span><span>Đăng xuất</span></button></form>
+      </div>
+    </details>
+    {% elif page != 'login' %}
+    <details class="tb-menu" id="tbLogin">
+      <summary aria-label="Đăng nhập"><span>Đăng nhập</span><span class="tb-caret" aria-hidden="true">▾</span></summary>
+      <div class="tb-pop">
+        <p>Bạn đăng nhập với tư cách:</p>
+        <a href="{% url 'login' %}?role=student&amp;next={{ request.get_full_path|urlencode }}"><span class="tb-ico" aria-hidden="true">🎓</span><span>Sinh viên<small>Xem lại lịch sử, lưu bài giải</small></span></a>
+        <a href="{% url 'login' %}?role=lecturer&amp;next={{ request.get_full_path|urlencode }}"><span class="tb-ico" aria-hidden="true">👩‍🏫</span><span>Giảng viên<small>Quản lý lớp, học liệu, bài kiểm tra</small></span></a>
+        <hr>
+        <p>Quản trị viên đăng nhập tại <a href="/admin/login/" style="display:inline;padding:0;text-decoration:underline">trang quản trị</a>.</p>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</header>
+<script>
+  (function () {
+    function closeAll(except) { document.querySelectorAll('.tb-menu[open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); }); }
+    document.addEventListener('click', function (e) { var m = e.target.closest ? e.target.closest('.tb-menu') : null; closeAll(m); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = document.querySelector('.tb-menu[open] > summary'); closeAll(null); if (o) o.focus(); } });
+  })();
+</script>
+{% endwith %}

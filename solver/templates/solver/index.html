@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giải Đại số tuyến tính từng bước – CTUT</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['$', '$']], displayMath: [['\\[', '\\]']] }, svg: { fontCache: 'global' } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#1b2430; --muted:#5b6778; --brand:#0b5cad; --ok:#13795b; --bad:#b42318; --line:#dde3ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10151c; --card:#18202a; --ink:#e7ecf3; --muted:#9aa7b8; --brand:#6cb2ff; --ok:#4cc9a0; --bad:#ff8a80; --line:#2a3544; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  select, textarea, input[type=text], button { font:inherit; }
+  select, textarea, input[type=text] { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+  textarea { font-family: ui-monospace, Consolas, monospace; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:640px) { .row { grid-template-columns:1fr; } }
+  .hint { color:var(--muted); font-size:.85rem; margin-top:4px; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  button { padding:9px 16px; border-radius:8px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--brand); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .error { border-color:var(--bad); color:var(--bad); }
+  .step h3 { margin:0 0 6px; font-size:1rem; }
+  .step .num { display:inline-block; min-width:1.8em; padding:0 6px; margin-right:6px; text-align:center; border-radius:999px; background:var(--brand); color:#fff; font-size:.85rem; }
+  .math { overflow-x:auto; padding:2px 0; }
+  .answer { border-left:5px solid var(--ok); }
+  .checks li { margin:4px 0; }
+  .pass { color:var(--ok); } .fail { color:var(--bad); }
+  .warn { background:#fff6e0; color:#7a4b00; border:1px solid #f0c36d; padding:8px 12px; border-radius:8px; margin-bottom:10px; }
+  .toggle { display:flex; gap:8px; align-items:center; font-weight:400; margin:0; }
+  .toggle input { width:auto; }
+  .note, .muted { font-size:.8rem; color:var(--muted); }
+  .hist-item { display:block; width:100%; text-align:left; margin:4px 0; background:transparent; color:var(--ink); border-color:var(--line); }
+  .hist-item:hover { border-color:var(--brand); }
+</style>
+</head>
+<body>
+{% if not embed %}
+{% include "partials/topbar.html" %}
+{% endif %}
+<main id="main">
+  {% if not embed %}
+  <div style="margin:4px 0 14px"><h1 style="margin:0;font-size:1.35rem">Giải Đại số tuyến tính – lời giải từng bước</h1>
+  <p class="muted" style="margin:4px 0 0">Module 1 · Đề tài NCKH cấp cơ sở – Trường ĐH Kỹ thuật – Công nghệ Cần Thơ</p></div>
+  {% endif %}
+  <section class="card" aria-labelledby="inp">
+    <div class="row">
+      <div>
+        <label for="ptype" id="inp">Dạng bài</label>
+        <select id="ptype"></select>
+      </div>
+      <div id="selBox" hidden>
+        <label for="sel" id="selLabel">Phương pháp</label>
+        <select id="sel"></select>
+      </div>
+    </div>
+    <div id="fields"></div>
+    <div class="actions">
+      <button id="solveBtn" type="button">Giải bài toán</button>
+      <button id="exampleBtn" type="button" class="secondary">Điền ví dụ</button>
+      <label class="toggle"><input type="checkbox" id="progressive"> Hiện từng bước một (tự suy nghĩ trước khi xem)</label>
+    </div>
+  </section>
+
+  <div id="out" aria-live="polite"></div>
+
+  {% if logged_in %}
+  <section class="card" id="histCard">
+    <h2 style="margin-top:0">Lịch sử giải toán của tôi</h2>
+    <div id="hist" class="muted">Đang tải…</div>
+  </section>
+  {% endif %}
+  <p class="note">Kết quả do thuật toán toán học (Python/SymPy) xác định, mọi bước tự tính và được đối chiếu bằng phương pháp độc lập; không do mô hình ngôn ngữ sinh ra.</p>
+</main>
+
+<script>window.LOGGED_IN = {{ logged_in|yesno:"true,false" }};</script>
+{% verbatim %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+  const LOGGED = window.LOGGED_IN === true;
+
+  const HM = 'Mỗi hàng một dòng; các phần tử cách nhau bằng khoảng trắng hoặc dấu phẩy. Số thập phân dùng dấu chấm; phân số viết a/b.';
+  const HV = 'Mỗi dòng là một vector (các thành phần cách nhau bằng khoảng trắng hoặc dấu phẩy).';
+  const FIELD = {
+    matrix: { label: 'Ma trận A', rows: 5, hint: HM },
+    matrix2: { label: 'Ma trận B', rows: 4, hint: HM },
+    vector: { label: 'Vector', rows: 2, hint: 'Các thành phần cách nhau bằng khoảng trắng.' },
+    equations: { label: 'Hệ phương trình', rows: 4, hint: 'Mỗi phương trình một dòng, ví dụ 2x + y - z = 3.' },
+    vectors: { label: 'Hệ vector', rows: 4, hint: HV },
+    vectors2: { label: 'Hệ vector thứ hai', rows: 4, hint: HV },
+    scalar: { label: 'Số k (hoặc α)', text: true, hint: 'Số nguyên, số thập phân hoặc phân số a/b.' },
+    scalar2: { label: 'Số β', text: true, hint: 'Số nguyên, số thập phân hoặc phân số a/b.' },
+    power: { label: 'Số mũ (từ 0 đến 6)', text: true, hint: 'Ma trận vuông, cấp tối đa 5.' },
+    param: { label: 'Tên tham số', text: true, hint: 'Một chữ cái (mặc định m). Các chữ cái khác trong phương trình là ẩn.' },
+  };
+
+  const OPS = [['add', 'A + B'], ['sub', 'A − B'], ['scale', 'k·A'], ['lincomb', 'αA + βB'], ['mul', 'A·B'], ['transpose', 'Aᵀ'], ['power', 'Aᵏ (lũy thừa)']];
+  const OPF = { add: ['matrix', 'matrix2'], sub: ['matrix', 'matrix2'], scale: ['matrix', 'scalar'], lincomb: ['matrix', 'matrix2', 'scalar', 'scalar2'],
+                mul: ['matrix', 'matrix2'], transpose: ['matrix'], power: ['matrix', 'power'] };
+  const GROUPS = [
+    ['Chương 1 – Ma trận và định thức', ['matrix_expr', 'determinant', 'inverse', 'rank']],
+    ['Chương 2 – Hệ phương trình tuyến tính', ['system', 'parametric']],
+    ['Chương 3 – Không gian vectơ', ['independence', 'subspace', 'coordinates', 'basis_change']],
+    ['Chương 4 – Phép biến đổi tuyến tính', ['linear_map', 'eigen', 'quadratic']],
+  ];
+  const T = {
+    matrix_expr: { name: 'Phép toán ma trận', sel: { label: 'Phép toán', key: 'op', opts: OPS }, fields: (s) => OPF[s],
+      examples: [{ op: 'mul', matrix: '1 2\n3 4', matrix2: '5 6\n7 8' }, { op: 'power', matrix: '1 1\n1 0', power: '6' },
+                 { op: 'lincomb', matrix: '1 2\n3 4', matrix2: '1 0\n0 1', scalar: '2', scalar2: '-1/2' }, { op: 'transpose', matrix: '1 2 3\n4 5 6' }] },
+    determinant: { name: 'Tính định thức', sel: { label: 'Phương pháp', key: 'method', opts: [['auto', 'Tự động theo cấp ma trận'], ['cofactor', 'Khai triển Laplace'], ['elimination', 'Biến đổi sơ cấp (tam giác hóa)']] },
+      fields: () => ['matrix'], examples: [{ matrix: '1 2 3\n0 1 4\n5 6 0' }, { method: 'cofactor', matrix: '2 0 1 3\n1 1 0 2\n0 3 1 1\n4 1 2 0' }] },
+    inverse: { name: 'Ma trận nghịch đảo', fields: () => ['matrix'], examples: [{ matrix: '1 2 3\n0 1 4\n5 6 0' }, { matrix: '2 1\n4 2' }] },
+    rank: { name: 'Hạng của ma trận', fields: () => ['matrix'], examples: [{ matrix: '1 2 3\n2 4 6\n1 0 1' }, { matrix: '1 2 0 1\n0 1 1 2\n1 3 1 3' }] },
+    system: { name: 'Giải hệ phương trình tuyến tính', sel: { label: 'Phương pháp', key: 'method', opts: [['gauss', 'Gauss–Jordan (tổng quát)'], ['cramer', 'Cramer (hệ vuông, det ≠ 0)']] },
+      fields: () => ['equations', 'matrix', 'vector'], labels: { matrix: 'Hoặc nhập ma trận hệ số A (khi để trống ô phương trình)', vector: 'Cột hệ số tự do b (khi nhập ma trận A)' },
+      examples: [{ equations: 'x + y + z = 6\n2y + 5z = -4\n2x + 5y - z = 27' }, { method: 'cramer', equations: 'x + y + z = 6\n2y + 5z = -4\n2x + 5y - z = 27' },
+                 { equations: 'x + y + z = 1\n2x + 2y + 2z = 2' }, { equations: 'x + y = 1\nx + y = 2' }] },
+    parametric: { name: 'Giải và biện luận hệ có tham số', fields: () => ['equations', 'param'],
+      hints: { equations: 'Ví dụ (m+1)x + y = 1. Hệ số là đa thức bậc ≤ 3 theo tham số, được viết nhân ngầm (2x, mx). Tối đa 5 phương trình, 4 ẩn.' },
+      examples: [{ param: 'm', equations: 'x + y + mz = 1\nx + my + z = m\nmx + y + z = m^2' }, { param: 'm', equations: 'mx + y = 1\nx + my = m' },
+                 { param: 'm', equations: 'x + y + z = 1\nx + my + 2z = m' }] },
+    independence: { name: 'Độc lập tuyến tính, cơ sở, số chiều', fields: () => ['vectors'], examples: [{ vectors: '1 2 3\n2 4 6\n1 0 1' }, { vectors: '1 0 0\n0 1 0\n0 0 1' }] },
+    subspace: { name: 'Không gian con (chứng minh, cơ sở, số chiều)', fields: () => ['equations', 'vectors'],
+      labels: { equations: 'Tập S xác định bởi hệ phương trình (thuần nhất hoặc không)', vectors: 'Hoặc S là không gian sinh bởi các vector' },
+      hints: { equations: 'Điền MỘT trong hai ô. Ví dụ x + y + z = 0 (S là không gian con), x + y = 1 (không phải).' },
+      examples: [{ equations: 'x + y + z = 0\n2x - y = 0' }, { equations: 'x + y = 1' }, { vectors: '1 2 3\n2 4 6\n1 0 1' }] },
+    coordinates: { name: 'Tọa độ của vector theo cơ sở', fields: () => ['vectors', 'vector'],
+      labels: { vectors: 'Các vector cơ sở B (mỗi dòng một vector)', vector: 'Vector v' },
+      examples: [{ vectors: '1 1 0\n0 1 1\n1 0 1', vector: '2 3 5' }, { vectors: '1 0\n1 1', vector: '3 2' }] },
+    basis_change: { name: 'Ma trận chuyển cơ sở', fields: () => ['vectors', 'vectors2'],
+      labels: { vectors: 'Cơ sở B (cũ), mỗi dòng một vector', vectors2: 'Cơ sở B′ (mới), mỗi dòng một vector' },
+      examples: [{ vectors: '1 0\n1 1', vectors2: '1 1\n0 1' }, { vectors: '1 0 0\n0 1 0\n0 0 1', vectors2: '1 1 0\n0 1 1\n1 0 1' }] },
+    linear_map: { name: 'Phép biến đổi tuyến tính (ma trận, nhân, ảnh)', sel: { label: 'Cách cho ánh xạ', key: 'method', opts: [['formula', 'Cho công thức f(x)'], ['images', 'Cho ảnh của một cơ sở'], ['matrix', 'Cho ma trận (và cơ sở)']] },
+      fields: (s) => ({ formula: ['equations'], images: ['vectors', 'vectors2'], matrix: ['matrix', 'vectors'] }[s]),
+      labelsBy: { formula: { equations: 'Các thành phần của f(x) (mỗi dòng một thành phần)' },
+                  images: { vectors: 'Cơ sở B của Rⁿ (mỗi dòng một vector)', vectors2: 'Ảnh f(bᵢ) tương ứng (mỗi dòng một vector)' },
+                  matrix: { matrix: 'Ma trận A của f trong cơ sở chính tắc', vectors: 'Cơ sở B của Rⁿ (tùy chọn, khi A vuông)' } },
+      hintsBy: { formula: { equations: 'Ví dụ: dòng 1 là x + 2y - z, dòng 2 là 3x - z (không có số hạng hằng).' } },
+      examples: [{ method: 'formula', equations: 'x + 2y - z\n2x + 4y - 2z\nx + y' }, { method: 'images', vectors: '1 1\n1 2', vectors2: '3 0\n1 1' },
+                 { method: 'matrix', matrix: '1 2\n3 4', vectors: '1 1\n1 -1' }] },
+    eigen: { name: 'Trị riêng, vector riêng, chéo hóa', fields: () => ['matrix'], examples: [{ matrix: '2 0 0\n0 3 4\n0 4 9' }, { matrix: '4 1\n0 4' }, { matrix: '2 1\n1 2' }] },
+    quadratic: { name: 'Dạng toàn phương: dạng chính tắc, phân loại', fields: () => ['equations', 'matrix'],
+      labels: { equations: 'Dạng toàn phương q(x)', matrix: 'Hoặc ma trận đối xứng A của q' },
+      hints: { equations: 'Thuần nhất bậc 2, ví dụ x^2 + 2xy - 3y^2 + 4yz + z^2. Điền MỘT trong hai ô.' },
+      examples: [{ equations: 'x^2 + 2y^2 + 3z^2 + 2xy' }, { equations: 'x^2 + 4xy + y^2' }, { equations: '2xy + 2yz' }] },
+  };
+  const NAME = {}; Object.keys(T).forEach((k) => { NAME[k] = T[k].name; });
+  let exIdx = 0;
+
+  function fillSelect(sel, opts) { sel.textContent = ''; opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }); }
+  function pick(cfg, table, key) { const s = cfg.sel ? $('sel').value : null; return (cfg[table + 'By'] && cfg[table + 'By'][s] && cfg[table + 'By'][s][key]) || (cfg[table] && cfg[table][key]); }
+
+  function buildTypes() {
+    const sel = $('ptype'); sel.textContent = '';
+    GROUPS.forEach(([title, keys]) => { const g = document.createElement('optgroup'); g.label = title;
+      keys.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = T[k].name; g.appendChild(o); }); sel.appendChild(g); });
+  }
+  function onType() {
+    const cfg = T[$('ptype').value];
+    $('selBox').hidden = !cfg.sel;
+    if (cfg.sel) { $('selLabel').textContent = cfg.sel.label; fillSelect($('sel'), cfg.sel.opts); }
+    renderFields(); exIdx = 0; fillExample();
+  }
+  function renderFields() {
+    const cfg = T[$('ptype').value], holder = $('fields'), keep = {};
+    holder.querySelectorAll('[data-key]').forEach((e) => { keep[e.dataset.key] = e.value; });
+    holder.textContent = '';
+    cfg.fields(cfg.sel ? $('sel').value : null).forEach((k) => {
+      const f = FIELD[k], id = 'f_' + k;
+      const lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = pick(cfg, 'labels', k) || f.label; holder.appendChild(lab);
+      const el = document.createElement(f.text ? 'input' : 'textarea');
+      if (f.text) el.type = 'text'; else { el.rows = f.rows || 4; el.spellcheck = false; }
+      el.id = id; el.dataset.key = k; el.value = keep[k] || ''; holder.appendChild(el);
+      const h = pick(cfg, 'hints', k) || f.hint;
+      if (h) { const d = document.createElement('div'); d.className = 'hint'; d.textContent = h; holder.appendChild(d); }
+    });
+  }
+  function fillExample() {
+    const cfg = T[$('ptype').value], ex = cfg.examples[exIdx % cfg.examples.length]; exIdx++;
+    if (cfg.sel) { const v = ex[cfg.sel.key]; if (v) { $('sel').value = v; } renderFields(); }
+    $('fields').querySelectorAll('[data-key]').forEach((e) => { e.value = ex[e.dataset.key] || ''; });
+  }
+  function collect() {
+    const type = $('ptype').value, cfg = T[type], body = { type, embed: EMBED };
+    if (cfg.sel) body[cfg.sel.key] = $('sel').value;
+    $('fields').querySelectorAll('[data-key]').forEach((e) => { if (e.value.trim()) body[e.dataset.key] = e.value; });
+    return body;
+  }
+
+  // ---- hiển thị lời giải (chỉ dùng textContent, không innerHTML với dữ liệu) ----
+  function rich(el, text) { (text || '').split('**').forEach((part, i) => { const n = document.createElement(i % 2 ? 'strong' : 'span'); n.textContent = part; el.appendChild(n); }); }
+  function mathDiv(latex) { const d = document.createElement('div'); d.className = 'math'; d.textContent = '\\[' + latex + '\\]'; return d; }
+  function card(cls) { const d = document.createElement('section'); d.className = 'card ' + (cls || ''); return d; }
+  function typeset() { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([$('out')]).catch(() => {}); }
+  function csrf() { const m = document.cookie.split('; ').find((r) => r.startsWith('csrftoken=')); return m ? decodeURIComponent(m.split('=')[1]) : ''; }
+
+  function render(sol, ctx) {
+    const out = $('out'); out.innerHTML = '';
+    const head = card(); const h = document.createElement('h2'); h.textContent = 'Bài toán'; head.appendChild(h);
+    if (sol.problem_latex) head.appendChild(mathDiv(sol.problem_latex)); out.appendChild(head);
+    (sol.warnings || []).forEach((w) => { const d = document.createElement('div'); d.className = 'warn'; rich(d, w); out.appendChild(d); });
+    const progressive = $('progressive').checked, stepEls = [];
+    sol.steps.forEach((s, i) => {
+      const c = card('step'); const h3 = document.createElement('h3');
+      const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1;
+      h3.appendChild(num); const ts = document.createElement('span'); ts.textContent = s.title; h3.appendChild(ts); c.appendChild(h3);
+      if (s.explanation) { const p = document.createElement('div'); rich(p, s.explanation); c.appendChild(p); }
+      (s.latex || []).forEach((l) => c.appendChild(mathDiv(l)));
+      out.appendChild(c); stepEls.push(c);
+    });
+    const tail = document.createElement('div');
+    const ans = card('answer'); const ah = document.createElement('h2'); ah.textContent = 'Kết quả'; ans.appendChild(ah);
+    if (sol.answer_latex) ans.appendChild(mathDiv(sol.answer_latex)); tail.appendChild(ans);
+    const chk = card(); const ch = document.createElement('h2');
+    ch.textContent = 'Kiểm chứng ' + (sol.verified ? '— đạt' : '— CHƯA đạt'); ch.className = sol.verified ? 'pass' : 'fail'; chk.appendChild(ch);
+    const ul = document.createElement('ul'); ul.className = 'checks';
+    (sol.checks || []).forEach((k) => { const li = document.createElement('li'); li.className = k.passed ? 'pass' : 'fail';
+      li.textContent = (k.passed ? '✔ ' : '✘ ') + k.name + (k.detail ? ' (' + k.detail + ')' : ''); ul.appendChild(li); });
+    chk.appendChild(ul); tail.appendChild(chk);
+    tail.appendChild(actionsCard(ctx || {}));
+    out.appendChild(tail);
+    if (progressive && stepEls.length) {
+      let shown = 1; stepEls.forEach((e, i) => { e.hidden = i >= shown; }); tail.hidden = true;
+      const bar = document.createElement('div'); bar.className = 'actions';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Xem bước tiếp theo';
+      const all = document.createElement('button'); all.type = 'button'; all.className = 'secondary'; all.textContent = 'Xem tất cả';
+      const reveal = () => { stepEls.forEach((e, i) => { e.hidden = i >= shown; }); if (shown >= stepEls.length) { tail.hidden = false; bar.remove(); } typeset(); };
+      btn.onclick = () => { shown++; reveal(); }; all.onclick = () => { shown = stepEls.length; reveal(); };
+      bar.appendChild(btn); bar.appendChild(all); out.insertBefore(bar, tail);
+    }
+    typeset(); out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function actionsCard(ctx) {
+    const c = card(); let any = false;
+    if (LOGGED && ctx.id) {
+      any = true; const b = document.createElement('button'); b.type = 'button'; b.className = 'secondary';
+      b.textContent = ctx.saved ? 'Đã lưu ★' : 'Lưu bài này'; b.disabled = !!ctx.saved;
+      b.onclick = async () => {
+        const r = await fetch('api/v1/solutions/' + ctx.id + '/', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: JSON.stringify({ is_saved: true }) });
+        if (r.ok) { b.textContent = 'Đã lưu ★'; b.disabled = true; loadHistory(); } else { b.textContent = 'Không lưu được'; }
+      };
+      c.appendChild(b);
+    }
+    if (ctx.viz) {
+      any = true;
+      const a = document.createElement('a'); a.className = 'viz-link';
+      a.href = 'truc-quan/?template=' + encodeURIComponent(ctx.viz.template) + '&params=' + encodeURIComponent(JSON.stringify(ctx.viz.params));
+      a.textContent = 'Xem minh họa tương tác (Trực quan hóa) →';
+      a.style.cssText = 'display:inline-block;padding:8px 14px;border:1px solid var(--brand);border-radius:8px;color:var(--brand);text-decoration:none;font-weight:600';
+      c.appendChild(a);
+    }
+    if (!any && !LOGGED) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Đăng nhập để lưu và xem lại lịch sử giải toán.'; c.appendChild(p); any = true; }
+    c.hidden = !any; return c;
+  }
+  function showError(msg) { const out = $('out'); out.innerHTML = ''; const c = card('error'); c.textContent = msg; out.appendChild(c); }
+
+  async function solve() {
+    $('solveBtn').disabled = true;
+    try {
+      const r = await fetch('api/solve/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(collect()) });
+      const data = await r.json();
+      if (!data.ok) showError(data.error || 'Có lỗi xảy ra.');
+      else { render(data.solution, { id: data.solution.solution_id, viz: data.solution.viz }); loadHistory(); }
+    } catch (e) { showError('Không kết nối được máy chủ. Vui lòng thử lại.'); }
+    finally { $('solveBtn').disabled = false; }
+  }
+
+  // ---- lịch sử (chỉ khi đã đăng nhập): mở lại từ dữ liệu đã lưu trong CSDL ----
+  function fromDetail(d) {
+    return { problem_latex: d.problem_latex, steps: d.steps, answer_latex: d.answer_latex, warnings: [], verified: d.verified,
+             checks: (d.verifications || []).map((v) => ({ name: v.check_name, passed: v.passed, detail: v.detail })) };
+  }
+  async function openSaved(id) {
+    const r = await fetch('api/v1/solutions/' + id + '/');
+    if (!r.ok) { showError('Không mở được bài đã lưu.'); return; }
+    const d = await r.json(); render(fromDetail(d), { id: d.id, saved: d.is_saved, viz: d.viz });
+  }
+  async function loadHistory() {
+    if (!LOGGED) return;
+    const holder = $('hist'); if (!holder) return;
+    const r = await fetch('api/v1/solutions/');
+    if (!r.ok) { holder.textContent = 'Không tải được lịch sử.'; return; }
+    const list = await r.json(); holder.textContent = '';
+    if (!list.length) { holder.textContent = 'Chưa có bài nào.'; return; }
+    list.slice(0, 20).forEach((it) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hist-item';
+      b.textContent = '#' + it.id + ' · ' + (NAME[it.problem_type] || it.problem_type_name) + (it.topic ? ' · mục ' + it.topic : '') + ' · ' +
+        new Date(it.created_at).toLocaleString('vi-VN') + (it.verified ? ' ✔' : ' ✘') + (it.is_saved ? ' ★' : '');
+      b.onclick = () => openSaved(it.id); holder.appendChild(b);
+    });
+  }
+
+  buildTypes();
+  $('ptype').addEventListener('change', onType);
+  $('sel').addEventListener('change', renderFields);
+  $('exampleBtn').addEventListener('click', fillExample);
+  $('solveBtn').addEventListener('click', solve);
+  onType(); loadHistory();
+})();
+</script>
+{% endverbatim %}
+</body>
+</html>

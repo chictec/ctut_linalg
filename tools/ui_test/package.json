@@ -1,0 +1,6 @@
+{
+  "name": "ctut-linalg-ui-test",
+  "private": true,
+  "description": "Kiểm thử giao diện (trang giải toán, trang trực quan hóa) bằng jsdom qua máy chủ Django thật",
+  "dependencies": { "jsdom": "^24.1.3" }
+}

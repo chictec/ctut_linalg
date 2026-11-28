@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CTUT – Đại số tuyến tính{% endblock %}</title>
+<style>
+ body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#f6f8fb;color:#1b2430;line-height:1.55}
+ main{max-width:960px;margin:0 auto;padding:16px}
+ .card{background:#fff;border:1px solid #dde3ec;border-radius:10px;padding:16px;margin-bottom:14px}
+ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #dde3ec;padding:6px 8px;text-align:left}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+ .big{font-size:1.8rem;font-weight:700;color:#0b5cad}
+ input{padding:8px;border:1px solid #dde3ec;border-radius:8px;width:100%;box-sizing:border-box}
+ .btn{padding:9px 16px;border-radius:8px;border:1px solid #0b5cad;background:#0b5cad;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+{% include "partials/topbar.html" %}
+<main id="main">{% block content %}{% endblock %}</main>
+</body>
+</html>
