@@ -1,0 +1,52 @@
+# Render Blueprint: dịch vụ web (gói Free) + PostgreSQL (gói Free).
+# Lưu ý gói Free: CSDL hết hạn sau 30 ngày (có 14 ngày gia hạn trước khi xóa, không có sao lưu);
+# dịch vụ web ngủ sau 15 phút không có truy cập; hệ thống tệp tạm thời (tệp tải lên mất khi triển khai lại).
+databases:
+  - name: ctut-linalg-db
+    plan: free
+    databaseName: ctut_linalg
+    user: ctut
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: ctut-linalg
+    runtime: python
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ctut-linalg-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      # Render đặt một proxy phía trước: dùng để lấy đúng IP người dùng cho giới hạn tần suất.
+      # Kiểm tra: mở /healthz/full, mục "client_ip_seen" phải là IP của bạn (nếu là IP lạ dùng chung, đổi sang 2).
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: ADMIN_THEME
+        value: unfold
+      - key: CACHE_BACKEND
+        value: database
+      # Gói Free không có worker nền: chạy tác vụ đồng bộ, vẫn giới hạn thời gian bằng tiến trình con
+      - key: CELERY_TASK_ALWAYS_EAGER
+        value: "1"
+      - key: SOLVER_TASK_ISOLATE
+        value: "1"
+      - key: SOLVER_TASK_SOFT_LIMIT
+        value: "20"
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: admin
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false          # nhập trong Dashboard khi tạo Blueprint
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: SOLVER_EMBED_ORIGINS
+        sync: false          # địa chỉ website của Khoa nếu nhúng iframe, ví dụ https://khoa.example.edu.vn

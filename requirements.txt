@@ -1,0 +1,18 @@
+# Cài đặt cơ bản (chạy được trên Render/PostgreSQL và máy phát triển). Không gồm mysqlclient:
+# máy dùng MySQL của Khoa cài thêm bằng:  pip install -r requirements-mysql.txt
+# Đã kiểm thử: Python 3.12, Django 5.2.17 (LTS), django-unfold 0.108.0, django-jazzmin 3.0.5, Celery 5.5.3,
+# psycopg 3.3, PostgreSQL 16, MySQL 8.0.46, DRF 3.18, SymPy 1.14, NumPy 2.4.
+Django>=5.2,<5.3
+django-unfold>=0.100,<1        # giao diện quản trị mặc định (cần Python 3.12 trở lên)
+# django-jazzmin>=3.0.5        # chỉ cần khi đặt ADMIN_THEME=jazzmin
+djangorestframework>=3.15
+celery[redis]==5.5.3
+psycopg[binary]>=3.2
+dj-database-url>=2.2
+python-dotenv>=1.0
+sympy>=1.12
+numpy>=1.26
+whitenoise>=6.6
+openpyxl>=3.1
+gunicorn>=21.2; sys_platform != "win32"
+waitress>=3.0; sys_platform == "win32"
