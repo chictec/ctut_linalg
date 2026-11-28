@@ -1,0 +1,14 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}Lớp học của tôi{% endblock %}
+{% block body %}
+<h1>Lớp học của tôi</h1>
+{% for r in rows %}
+ <div class="card">
+  <h2><a href="{% url 'classroom:detail' r.section.pk %}">{{ r.section.code }} – {{ r.section.course }}</a></h2>
+  <p class="muted">{{ r.section.semester }}{% if r.section.lecturer %} · Giảng viên: {{ r.section.lecturer.get_full_name|default:r.section.lecturer.username }}{% endif %} · Đã mở {{ r.n_open }} chương</p>
+  {% if r.pending %}<p><strong>Bài kiểm tra đang mở:</strong></p><ul>{% for a in r.pending %}<li><a href="{% url 'classroom:take' r.section.pk a.pk %}">{{ a.title }}</a>{% if a.closes_at %} <span class="muted">(đóng {{ a.closes_at|date:"d/m/Y H:i" }})</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+ </div>
+{% empty %}
+ <div class="card"><p>Bạn chưa được ghi danh vào lớp nào. Hãy liên hệ giảng viên phụ trách học phần.</p></div>
+{% endfor %}
+{% endblock %}

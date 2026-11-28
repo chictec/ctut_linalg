@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Góc học tập của tôi</h2>
+<div class="grid">
+ <div class="card"><div class="big">{{ n_solved }}</div>Bài đã giải với solver</div>
+ <div class="card"><div class="big">{{ sections|length }}</div>Lớp học phần</div>
+</div>
+<div class="card"><h3>Nội dung cần ôn thêm</h3>
+ {% for m in weak_topics %}<p>{{ m.topic }} – mức thành thạo {{ m.mastery|floatformat:2 }}</p>{% empty %}<p>Chưa có dữ liệu. Làm bài luyện tập để hệ thống gợi ý.</p>{% endfor %}
+</div>
+<div class="card"><h3>Bài kiểm tra gần đây</h3>
+ {% for a in recent_attempts %}<p>{{ a.assessment.title }}: {{ a.score }}/{{ a.max_score }}</p>{% empty %}<p>Chưa có bài nào.</p>{% endfor %}
+</div>
+<div class="card"><h3>Học liệu</h3>
+ {% for r in resources %}<p>{{ r.title }} ({{ r.get_kind_display }})</p>{% empty %}<p>Chưa có học liệu được duyệt.</p>{% endfor %}
+</div>
+{% endblock %}

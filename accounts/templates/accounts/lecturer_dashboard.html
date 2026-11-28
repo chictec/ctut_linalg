@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Bảng điều khiển giảng viên</h2>
+<div class="card"><h3>Lớp học phần của tôi</h3>
+ <table><tr><th>Mã lớp</th><th>Học kỳ</th><th>Sĩ số</th></tr>
+ {% for s in sections %}<tr><td>{{ s.code }}</td><td>{{ s.semester.code }}</td><td>{{ s.n_students }}</td></tr>{% empty %}<tr><td colspan="3">Chưa được phân công lớp.</td></tr>{% endfor %}</table>
+</div>
+<div class="card"><h3>Điểm trung bình theo bài kiểm tra</h3>
+ {% for r in avg_scores %}<p>{{ r.assessment__title }}: {{ r.avg|floatformat:2 }} ({{ r.n }} lượt làm)</p>{% empty %}<p>Chưa có dữ liệu.</p>{% endfor %}
+</div>
+{% if user.can_research %}<div class="card"><a href="{% url 'research_dashboard' %}">Mở bảng điều khiển nghiên cứu (dữ liệu thực nghiệm)</a></div>{% endif %}
+<div class="card">Học liệu chờ duyệt: <strong>{{ pending_resources }}</strong></div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{% block ptitle %}Lớp học{% endblock %} – CTUT{% endblock %}
+{% block content %}
+<style>
+ .cr{max-width:1100px;margin:0 auto}
+ .cr h1{font-size:1.35rem;margin:6px 0 4px} .cr h2{font-size:1.05rem;margin:0 0 8px}
+ .cr .muted{color:#5b6778;font-size:.88rem}
+ .cr table{width:100%;border-collapse:collapse} .cr th,.cr td{border-bottom:1px solid #dde3ec;padding:7px 8px;text-align:left;vertical-align:top} .cr th{font-size:.85rem;color:#5b6778}
+ .cr .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end} .cr label{display:block;font-weight:600;margin:8px 0 4px}
+ .cr input[type=text],.cr input[type=number],.cr input[type=datetime-local],.cr select,.cr textarea{padding:7px 9px;border:1px solid #c9d2df;border-radius:8px;font:inherit;max-width:100%}
+ .cr textarea{width:100%;font-family:ui-monospace,Consolas,monospace}
+ .cr input,.cr select,.cr textarea{box-sizing:border-box}
+ .cr input[type=radio],.cr input[type=checkbox]{width:auto;display:inline-block;margin:0;flex:none;accent-color:#0b5cad}
+ .cr .opt input[type=text]{flex:1;width:auto;min-width:0}
+ .cr .btn{font:inherit;padding:7px 14px;border-radius:8px}
+ .cr .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+ .cr .tabs a{padding:7px 14px;border:1px solid #c9d2df;border-radius:999px;text-decoration:none;color:inherit}
+ .cr .tabs a[aria-current=page]{background:#0b5cad;color:#fff;border-color:#0b5cad}
+ .cr .btn2{background:transparent;color:#0b5cad;border:1px solid #0b5cad;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+ .cr .danger{color:#b42318;border-color:#b42318}
+ .cr .badge{font-size:.75rem;padding:1px 8px;border-radius:999px;background:#e8eef7}
+ .cr .ok{background:#e0f4ec;color:#13795b} .cr .warn{background:#fff3d6;color:#8a5a00} .cr .bad{background:#fdecea;color:#b42318}
+ .cr .msg{border-radius:8px;padding:8px 12px;margin:8px 0;border:1px solid #b9d4f5;background:#eef5ff}
+ .cr .msg.error{border-color:#f4b8b2;background:#fdecea;color:#b42318} .cr .msg.success{border-color:#b6e2cf;background:#e9f7f0}
+ .cr form.inline{display:inline}
+ .cr .q{border:1px solid #dde3ec;border-radius:10px;padding:12px;margin:10px 0}
+ .cr .opt{display:flex;align-items:center;gap:8px;padding:5px 0}
+ .cr .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:800px){.cr .cols{grid-template-columns:1fr}}
+ .cr .scroll{overflow-x:auto}
+</style>
+<div class="cr">
+ {% for m in messages %}<div class="msg {{ m.tags }}" role="{% if m.tags == 'error' %}alert{% else %}status{% endif %}">{{ m }}</div>{% endfor %}
+ {% block body %}{% endblock %}
+</div>
+{% endblock %}

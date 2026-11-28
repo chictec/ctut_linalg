@@ -1,0 +1,27 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}{{ a.title }}{% endblock %}
+{% block body %}
+<p class="muted"><a href="{% url 'classroom:detail' section.pk %}">← Lớp {{ section.code }}</a></p>
+<h1>{{ a.title }}</h1>
+<div class="card">
+ <ul>
+  <li>{{ n_q }} câu hỏi{% if a.time_limit_min %}, thời gian làm bài {{ a.time_limit_min }} phút (máy chủ tự tính giờ){% endif %}.</li>
+  {% if a.opens_at %}<li>Mở: {{ a.opens_at|date:"d/m/Y H:i" }}</li>{% endif %}{% if a.closes_at %}<li>Đóng: {{ a.closes_at|date:"d/m/Y H:i" }}</li>{% endif %}
+  <li>Số lượt làm tối đa: {{ a.max_attempts }} (còn {{ left }} lượt). Điểm tính theo lượt cao nhất.</li>
+  <li>Đáp án: {{ a.get_show_answers_display|lower }}.</li>
+ </ul>
+ {% if state == 'open' and open_att %}
+  <form method="post">{% csrf_token %}<button class="btn" type="submit">Tiếp tục bài đang làm</button></form>
+ {% elif state == 'open' and left > 0 %}
+  <form method="post">{% csrf_token %}<button class="btn" type="submit">Bắt đầu làm bài</button></form>
+ {% elif state == 'open' %}<p class="muted">Bạn đã dùng hết số lượt làm bài.</p>
+ {% elif state == 'not_open' %}<p class="muted">Bài chưa đến giờ mở.</p>
+ {% else %}<p class="muted">Bài đã đóng.</p>{% endif %}
+</div>
+{% if attempts %}<div class="card scroll"><h2>Các lượt đã làm</h2>
+ <table><thead><tr><th>Lượt</th><th>Bắt đầu</th><th>Điểm (thang 10)</th><th></th></tr></thead><tbody>
+ {% for at in attempts %}<tr><td>{{ at.attempt_no }}</td><td>{{ at.started_at|date:"d/m/Y H:i" }}</td>
+  <td>{% if at.submitted_at %}{{ at.ten|default:"0" }}{% else %}<span class="badge warn">đang làm</span>{% endif %}</td>
+  <td>{% if at.submitted_at %}<a class="btn2" href="{% url 'classroom:attempt_result' section.pk a.pk at.pk %}">Xem</a>{% endif %}</td></tr>{% endfor %}
+ </tbody></table></div>{% endif %}
+{% endblock %}

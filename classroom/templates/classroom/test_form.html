@@ -1,0 +1,24 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}Tạo bài kiểm tra{% endblock %}
+{% block body %}
+<p class="muted"><a href="/lop-hoc/{{ section.pk }}/?tab=kiem-tra">← Lớp {{ section.code }}</a></p>
+<h1>Tạo bài kiểm tra theo chương</h1>
+<div class="card">
+ {% for e in form.non_field_errors %}<div class="msg error" role="alert">{{ e }}</div>{% endfor %}
+ <form method="post">{% csrf_token %}
+  <div class="row">
+   <div><label for="{{ form.chapter.id_for_label }}">{{ form.chapter.label }}</label>{{ form.chapter }}{{ form.chapter.errors }}</div>
+   <div style="flex:1"><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}{{ form.title.errors }}</div>
+  </div>
+  <div class="row">
+   <div><label for="{{ form.opens_at.id_for_label }}">{{ form.opens_at.label }}</label>{{ form.opens_at }}{{ form.opens_at.errors }}</div>
+   <div><label for="{{ form.closes_at.id_for_label }}">{{ form.closes_at.label }}</label>{{ form.closes_at }}{{ form.closes_at.errors }}</div>
+   <div><label for="{{ form.time_limit_min.id_for_label }}">{{ form.time_limit_min.label }}</label>{{ form.time_limit_min }}{{ form.time_limit_min.errors }}</div>
+   <div><label for="{{ form.max_attempts.id_for_label }}">{{ form.max_attempts.label }}</label>{{ form.max_attempts }}{{ form.max_attempts.errors }}</div>
+   <div><label for="{{ form.show_answers.id_for_label }}">{{ form.show_answers.label }}</label>{{ form.show_answers }}</div>
+  </div>
+  <p class="muted">Để trống thời điểm mở/đóng nếu không giới hạn. Bài chỉ làm được khi đã xuất bản <strong>và</strong> chương đã được mở cho lớp.</p>
+  <p><button class="btn" type="submit">Tạo bài (nháp)</button></p>
+ </form>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}Kết quả – {{ a.title }}{% endblock %}
+{% block body %}
+<p class="muted"><a href="{% url 'classroom:take' section.pk a.pk %}">← {{ a.title }}</a></p>
+<h1>Kết quả lượt {{ at.attempt_no }}</h1>
+<div class="card"><p style="font-size:1.4rem;margin:0"><strong>{{ ten|default:"0" }}</strong> / 10 <span class="muted" style="font-size:.9rem">({{ at.score }}/{{ at.max_score }} điểm)</span></p>
+ {% if not show %}<p class="muted">Chính sách xem đáp án của bài này: {{ policy|lower }}. Đáp án chi tiết chưa được hiển thị.</p>{% endif %}</div>
+{% if show %}{% for d in detail %}<div class="q">
+ <strong>Câu {{ forloop.counter }}</strong> {% if d.ok %}<span class="badge ok">Đúng</span>{% else %}<span class="badge bad">Sai</span>{% endif %}
+ <div>{{ d.stem|linebreaksbr }}</div>
+ <div class="muted">Bạn chọn/trả lời: {{ d.given }}{% if not d.ok %} · Đáp án đúng: {{ d.correct }}{% endif %}</div>
+ {% if d.explanation %}<div>{{ d.explanation|linebreaksbr }}</div>{% endif %}
+</div>{% endfor %}{% endif %}
+{% endblock %}

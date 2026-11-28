@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+
+{% load i18n unfold %}
+
+{% block title %}Tổng quan | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    {% component "unfold/components/container.html" %}
+        {% component "unfold/components/text.html" with class="mb-4" %}
+            Xin chào <strong>{{ request.user }}</strong> – vai trò: {{ role_label }}.
+        {% endcomponent %}
+
+        {% if kpis %}
+            {% component "unfold/components/flex.html" with class="gap-4 mb-6 flex-wrap" %}
+                {% for k in kpis %}
+                    {% component "unfold/components/card.html" with class="min-w-[200px] flex-1" href=k.href %}
+                        {% component "unfold/components/text.html" %}{{ k.label }}{% endcomponent %}
+                        {% component "unfold/components/title.html" with class="mt-1" %}{{ k.value }}{% endcomponent %}
+                        {% if k.hint %}
+                            {% component "unfold/components/text.html" with class="text-xs mt-1" %}{{ k.hint }}{% endcomponent %}
+                        {% endif %}
+                    {% endcomponent %}
+                {% endfor %}
+            {% endcomponent %}
+        {% endif %}
+
+        {% if chart %}
+            {% component "unfold/components/card.html" with title="Lượt giải toán 14 ngày gần nhất" class="mb-6" %}
+                {% component "unfold/components/chart/bar.html" with data=chart height=260 %}{% endcomponent %}
+            {% endcomponent %}
+        {% endif %}
+
+        {% if shortcuts %}
+            {% component "unfold/components/card.html" with title="Lối tắt" class="mb-6" %}
+                {% component "unfold/components/flex.html" with class="gap-3 flex-wrap" %}
+                    {% for s in shortcuts %}
+                        <a href="{{ s.url }}" class="border border-base-200 dark:border-base-800 rounded-default px-3 py-2 text-sm font-medium hover:border-primary-600">{{ s.label }}</a>
+                    {% endfor %}
+                {% endcomponent %}
+            {% endcomponent %}
+        {% endif %}
+
+        {% if pending %}
+            {% component "unfold/components/card.html" with title="Học liệu chờ duyệt" class="mb-6" %}
+                <ul class="list-disc pl-5">
+                    {% for p in pending %}<li><a class="text-primary-600 hover:underline" href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}
+                </ul>
+            {% endcomponent %}
+        {% endif %}
+    {% endcomponent %}
+{% endblock %}

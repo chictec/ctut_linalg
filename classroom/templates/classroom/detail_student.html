@@ -1,0 +1,22 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}Lớp {{ section.code }}{% endblock %}
+{% block body %}
+<p class="muted"><a href="{% url 'classroom:index' %}">← Lớp học của tôi</a></p>
+<h1>{{ section.course }} – lớp {{ section.code }}</h1>
+<p class="muted">{{ section.semester }}{% if section.lecturer %} · Giảng viên: {{ section.lecturer.get_full_name|default:section.lecturer.username }}{% endif %}</p>
+{% for c in chapters %}
+ <div class="card" {% if not c.is_open %}style="opacity:.6"{% endif %}>
+  <h2>Chương {{ c.chapter.order }}: {{ c.chapter.title }} {% if c.is_open %}<span class="badge ok">Đã mở</span>{% else %}<span class="badge">Giảng viên chưa mở</span>{% endif %}</h2>
+  {% if c.is_open %}
+   {% if c.topics %}<ul>{% for t in c.topics %}<li>{{ t.number }} {{ t.title }}</li>{% endfor %}</ul>{% endif %}
+   <p><a class="btn2" href="/">Giải toán từng bước</a> <a class="btn2" href="/truc-quan/">Trực quan hóa</a></p>
+   {% for t in c.tests %}<div class="q">
+    <strong>{{ t.a.title }}</strong>
+    {% if t.state == 'open' %}<span class="badge ok">Đang mở</span>{% elif t.state == 'not_open' %}<span class="badge warn">Chưa đến giờ</span>{% else %}<span class="badge bad">Đã đóng</span>{% endif %}
+    <div class="muted">{% if t.a.closes_at %}Đóng {{ t.a.closes_at|date:"d/m/Y H:i" }} · {% endif %}{% if t.a.time_limit_min %}{{ t.a.time_limit_min }} phút · {% endif %}đã làm {{ t.used }}/{{ t.a.max_attempts }} lượt{% if t.best is not None %} · điểm cao nhất {{ t.best }}/10{% endif %}</div>
+    <p style="margin:6px 0 0"><a class="btn2" href="{% url 'classroom:take' section.pk t.a.pk %}">{% if t.state == 'open' %}Làm bài / xem lượt làm{% else %}Xem{% endif %}</a></p>
+   </div>{% endfor %}
+  {% endif %}
+ </div>
+{% endfor %}
+{% endblock %}

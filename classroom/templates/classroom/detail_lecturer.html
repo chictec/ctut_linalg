@@ -1,0 +1,69 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}Lớp {{ section.code }}{% endblock %}
+{% block body %}
+<p class="muted"><a href="{% url 'classroom:index' %}">← Lớp học của tôi</a></p>
+<h1>Lớp {{ section.code }} – {{ section.course }}</h1>
+<p class="muted">{{ section.semester }} · {{ enrollments|length }} sinh viên</p>
+<nav class="tabs" aria-label="Mục của lớp">
+ <a href="?tab=sinh-vien" {% if tab == 'sinh-vien' %}aria-current="page"{% endif %}>Sinh viên</a>
+ <a href="?tab=chuong" {% if tab == 'chuong' %}aria-current="page"{% endif %}>Mở chương</a>
+ <a href="?tab=kiem-tra" {% if tab == 'kiem-tra' %}aria-current="page"{% endif %}>Kiểm tra</a>
+</nav>
+
+{% if tab == 'sinh-vien' %}
+<div class="card">
+ <h2>Thêm sinh viên vào lớp</h2>
+ <p class="muted">Mỗi dòng một sinh viên: <code>Mã sinh viên, Họ tên, Email (không bắt buộc)</code>. Sinh viên chưa có tài khoản sẽ được tạo tài khoản (tên đăng nhập là mã sinh viên) kèm <strong>mật khẩu tạm hiển thị một lần</strong>; sinh viên phải đổi mật khẩu ở lần đăng nhập đầu. Sinh viên đã có tài khoản chỉ được ghi danh, giữ nguyên mật khẩu. Tối đa 200 dòng mỗi lần.</p>
+ <form method="post" action="{% url 'classroom:add_students' section.pk %}">{% csrf_token %}
+  <label for="students" class="muted">Danh sách</label>
+  <textarea id="students" name="students" rows="6" required placeholder="B2012345, Nguyễn Văn An, an@ctut.edu.vn&#10;B2012346, Trần Thị Bình"></textarea>
+  <p><button class="btn" type="submit">Thêm vào lớp</button></p>
+ </form>
+</div>
+<div class="card scroll">
+ <h2>Danh sách lớp</h2>
+ {% if enrollments %}
+ <table><thead><tr><th>Mã</th><th>Họ tên</th><th>Tài khoản</th><th></th></tr></thead><tbody>
+ {% for e in enrollments %}<tr>
+  <td>{{ e.student.username }}</td><td>{{ e.student.get_full_name|default:"—" }}</td>
+  <td>{% if e.has_temp_password %}<span class="badge warn">Chưa đổi mật khẩu tạm</span>{% else %}<span class="badge ok">Đang dùng</span>{% endif %}</td>
+  <td>
+   {% if e.has_temp_password %}<form class="inline" method="post" action="{% url 'classroom:reset_password' section.pk e.pk %}">{% csrf_token %}<button class="btn2" type="submit">Cấp lại mật khẩu tạm</button></form>{% endif %}
+   <form class="inline" method="post" action="{% url 'classroom:remove_student' section.pk e.pk %}" onsubmit="return confirm('Rút sinh viên này khỏi lớp? Tài khoản và kết quả cũ vẫn được giữ.')">{% csrf_token %}<button class="btn2 danger" type="submit">Rút khỏi lớp</button></form>
+  </td></tr>{% endfor %}
+ </tbody></table>
+ {% else %}<p class="muted">Lớp chưa có sinh viên.</p>{% endif %}
+</div>
+
+{% elif tab == 'chuong' %}
+<div class="card scroll">
+ <h2>Mở chương theo tiến độ giảng dạy</h2>
+ <p class="muted">Sinh viên chỉ thấy nội dung và làm được bài kiểm tra của những chương bạn đã mở. Mở chương sau khi đã dạy xong để sinh viên ôn tập và kiểm tra.</p>
+ <table><thead><tr><th>Chương</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+ {% for r in chapters %}<tr>
+  <td>Chương {{ r.chapter.order }}: {{ r.chapter.title }}</td>
+  <td>{% if r.is_open %}<span class="badge ok">Đã mở</span>{% if r.opened_at %} <span class="muted">từ {{ r.opened_at|date:"d/m/Y H:i" }}</span>{% endif %}{% else %}<span class="badge">Chưa mở</span>{% endif %}</td>
+  <td>
+   <form class="inline" method="post" action="{% url 'classroom:toggle_chapter' section.pk r.chapter.pk %}">{% csrf_token %}
+    {% if r.is_open %}<input type="hidden" name="action" value="close"><button class="btn2" type="submit">Đóng chương</button>{% else %}<input type="hidden" name="action" value="open"><button class="btn" type="submit">Mở chương</button>{% endif %}
+   </form>
+   <a class="btn2" href="{% url 'classroom:test_create' section.pk %}?chuong={{ r.chapter.pk }}">Tạo bài kiểm tra</a>
+  </td></tr>{% endfor %}
+ </tbody></table>
+</div>
+
+{% else %}
+<div class="card scroll">
+ <h2>Bài kiểm tra theo chương</h2>
+ <p><a class="btn" href="{% url 'classroom:test_create' section.pk %}">Tạo bài kiểm tra</a></p>
+ {% if tests %}
+ <table><thead><tr><th>Bài</th><th>Chương</th><th>Trạng thái</th><th>Câu</th><th>Lượt làm</th><th></th></tr></thead><tbody>
+ {% for t in tests %}<tr>
+  <td><a href="{% url 'classroom:test_manage' section.pk t.a.pk %}">{{ t.a.title }}</a></td><td>{% if t.a.chapter %}Chương {{ t.a.chapter.order }}{% else %}—{% endif %}</td>
+  <td>{% if t.state == 'draft' %}<span class="badge">Nháp</span>{% elif t.state == 'open' %}<span class="badge ok">Đang mở</span>{% elif t.state == 'not_open' %}<span class="badge warn">Chưa đến giờ</span>{% else %}<span class="badge bad">Đã đóng</span>{% endif %}</td>
+  <td>{{ t.n_q }}</td><td>{{ t.n_att }}</td><td><a class="btn2" href="{% url 'classroom:test_results' section.pk t.a.pk %}">Kết quả</a></td></tr>{% endfor %}
+ </tbody></table>
+ {% else %}<p class="muted">Chưa có bài kiểm tra nào.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

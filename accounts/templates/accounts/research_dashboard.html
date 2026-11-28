@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Bảng điều khiển nghiên cứu</h2>
+<p class="note">Chỉ hiển thị dữ liệu tổng hợp/ẩn danh. Không hiển thị danh tính người tham gia.</p>
+<div class="card"><table><tr><th>Thực nghiệm</th><th>Trạng thái</th><th>Số người tham gia</th></tr>
+{% for e in experiments %}<tr><td>{{ e.title }}</td><td>{{ e.get_status_display }}</td><td>{{ e.n_participants }}</td></tr>{% empty %}<tr><td colspan="3">Chưa có thực nghiệm.</td></tr>{% endfor %}</table></div>
+{% endblock %}

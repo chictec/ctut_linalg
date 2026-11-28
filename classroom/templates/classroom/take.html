@@ -1,0 +1,29 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}{{ a.title }}{% endblock %}
+{% block body %}
+<h1>{{ a.title }} – lượt {{ att.attempt_no }}</h1>
+{% if deadline %}<div class="msg" role="timer" aria-live="off">Thời hạn nộp bài: <strong id="left">…</strong> (máy chủ tính giờ; nộp quá hạn sẽ không được tính)</div>{% endif %}
+<form method="post" id="tf" autocomplete="off">{% csrf_token %}
+ {% for q in qs %}<div class="q">
+  <strong>Câu {{ q.n }} ({{ q.points }} điểm)</strong>
+  <div>{{ q.stem|linebreaksbr }}</div>
+  {% if q.kind == 'numeric' %}<label class="muted" for="q{{ q.id }}">Đáp án (số hoặc phân số a/b)</label><input type="text" id="q{{ q.id }}" name="q{{ q.id }}" maxlength="40" inputmode="decimal">
+  {% else %}{% for o in q.options %}<label class="opt" style="font-weight:400"><input type="radio" name="q{{ q.id }}" value="{{ o.id }}"> {{ o.text }}</label>{% endfor %}{% endif %}
+ </div>{% endfor %}
+ <p><button class="btn" type="submit" id="submit">Nộp bài</button></p>
+</form>
+<script>
+ (function () {
+  var f = document.getElementById('tf');
+  f.addEventListener('submit', function (e) {
+   var empty = 0; f.querySelectorAll('.q').forEach(function (q) { var r = q.querySelectorAll('input[type=radio]'), t = q.querySelector('input[type=text]');
+    if ((r.length && ![].some.call(r, function (x) { return x.checked; })) || (t && !t.value.trim())) empty++; });
+   if (empty && !window.__timeup && !confirm('Còn ' + empty + ' câu chưa trả lời. Vẫn nộp bài?')) e.preventDefault();
+  });
+  var dl = "{{ deadline }}"; if (!dl) return; var end = new Date(dl).getTime(), el = document.getElementById('left');
+  function tick() { var s = Math.max(0, Math.round((end - Date.now()) / 1000)); el.textContent = Math.floor(s / 60) + ' phút ' + (s % 60) + ' giây';
+   if (s === 0) { window.__timeup = true; f.submit(); } else setTimeout(tick, 1000); }
+  tick();
+ })();
+</script>
+{% endblock %}

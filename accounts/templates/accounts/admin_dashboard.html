@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Bảng điều khiển quản trị</h2>
+<div class="grid">{% for k, v in counts.items %}<div class="card"><div class="big">{{ v }}</div>{{ k }}</div>{% endfor %}</div>
+<div class="card">Tỷ lệ lời giải qua kiểm chứng: {% if verify_rate is None %}chưa có dữ liệu{% else %}{{ verify_rate|floatformat:3 }}{% endif %}</div>
+{% endblock %}

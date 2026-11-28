@@ -1,0 +1,58 @@
+{% extends "classroom/_layout.html" %}
+{% block ptitle %}{{ a.title }}{% endblock %}
+{% block body %}
+<p class="muted"><a href="/lop-hoc/{{ section.pk }}/?tab=kiem-tra">← Lớp {{ section.code }} – Kiểm tra</a></p>
+<h1>{{ a.title }}</h1>
+<p class="muted">{% if a.chapter %}Chương {{ a.chapter.order }}: {{ a.chapter.title }} · {% endif %}{% if a.opens_at %}Mở {{ a.opens_at|date:"d/m/Y H:i" }}{% else %}Không giới hạn giờ mở{% endif %} · {% if a.closes_at %}Đóng {{ a.closes_at|date:"d/m/Y H:i" }}{% else %}không giới hạn giờ đóng{% endif %} · {% if a.time_limit_min %}{{ a.time_limit_min }} phút{% else %}không giới hạn thời gian làm{% endif %} · {{ a.max_attempts }} lượt · đáp án: {{ a.get_show_answers_display|lower }}</p>
+<div class="card row">
+ <span>Trạng thái: {% if state == 'draft' %}<span class="badge">Nháp</span>{% elif state == 'open' %}<span class="badge ok">Đang mở</span>{% elif state == 'not_open' %}<span class="badge warn">Chưa đến giờ</span>{% else %}<span class="badge bad">Đã đóng</span>{% endif %}</span>
+ <form class="inline" method="post" action="{% url 'classroom:test_publish' section.pk a.pk %}">{% csrf_token %}
+  {% if a.is_published %}<input type="hidden" name="action" value="unpublish"><button class="btn2" type="submit">Hủy xuất bản</button>{% else %}<input type="hidden" name="action" value="publish"><button class="btn" type="submit">Xuất bản</button>{% endif %}
+ </form>
+ <a class="btn2" href="{% url 'classroom:test_results' section.pk a.pk %}">Xem kết quả</a>
+ {% if not has_attempts %}<form class="inline" method="post" action="{% url 'classroom:test_delete' section.pk a.pk %}" onsubmit="return confirm('Xóa bài kiểm tra này?')">{% csrf_token %}<button class="btn2 danger" type="submit">Xóa bài</button></form>{% endif %}
+</div>
+{% if has_attempts %}<div class="msg">Đã có sinh viên làm bài nên không thể thêm hoặc bỏ câu hỏi.</div>{% endif %}
+<div class="card">
+ <h2>Câu hỏi trong bài ({{ items|length }} câu, tổng {{ total }} điểm)</h2>
+ {% for it in items %}<div class="q">
+  <div class="row" style="justify-content:space-between"><strong>Câu {{ forloop.counter }} · {{ it.question.get_kind_display }} · {{ it.points }} điểm</strong>
+   {% if not has_attempts %}<form class="inline" method="post" action="{% url 'classroom:question_remove' section.pk a.pk it.pk %}">{% csrf_token %}<button class="btn2 danger" type="submit">Bỏ câu này</button></form>{% endif %}</div>
+  <div>{{ it.question.stem|linebreaksbr }}</div>
+  {% if it.question.kind == 'numeric' %}<div class="muted">Đáp án: {{ it.question.answer_key.value }} (sai số cho phép {{ it.question.answer_key.tolerance }})</div>
+  {% else %}<ul style="margin:6px 0 0">{% for o in it.question.options.all %}<li>{{ o.text }}{% if o.is_correct %} <span class="badge ok">đúng</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+ </div>{% empty %}<p class="muted">Chưa có câu hỏi. Thêm câu hỏi mới hoặc chọn từ ngân hàng ở dưới.</p>{% endfor %}
+</div>
+{% if not has_attempts and a.chapter %}
+<div class="cols">
+ <div class="card">
+  <h2>Thêm câu hỏi mới</h2>
+  <form method="post" action="{% url 'classroom:question_add' section.pk a.pk %}" id="qf">{% csrf_token %}
+   <label for="{{ qform.topic.id_for_label }}">{{ qform.topic.label }}</label>{{ qform.topic }}
+   <label for="{{ qform.kind.id_for_label }}">{{ qform.kind.label }}</label>{{ qform.kind }}
+   <label for="{{ qform.stem.id_for_label }}">{{ qform.stem.label }}</label>{{ qform.stem }}
+   <div data-kind="mcq"><label>Các phương án (chọn đúng một phương án đúng)</label>
+    {% for i in "123456" %}<div class="opt"><input type="radio" name="correct" value="{{ i }}" aria-label="Phương án {{ i }} là đúng"{% if i == "1" %} checked{% endif %}> <input type="text" name="opt{{ i }}" maxlength="500" placeholder="Phương án {{ i }}{% if forloop.counter > 2 %} (không bắt buộc){% endif %}"></div>{% endfor %}</div>
+   <div data-kind="true_false" hidden><label for="{{ qform.tf_value.id_for_label }}">Đáp án đúng</label>{{ qform.tf_value }}</div>
+   <div data-kind="numeric" hidden><div class="row"><div><label for="{{ qform.value.id_for_label }}">Đáp án (số, phân số a/b)</label>{{ qform.value }}</div><div><label for="{{ qform.tolerance.id_for_label }}">Sai số cho phép</label>{{ qform.tolerance }}</div></div></div>
+   <label for="{{ qform.explanation.id_for_label }}">{{ qform.explanation.label }}</label>{{ qform.explanation }}
+   <p><button class="btn" type="submit">Thêm câu hỏi</button></p>
+  </form>
+ </div>
+ <div class="card">
+  <h2>Chọn từ ngân hàng (cùng chương)</h2>
+  {% if bank %}<form method="post" action="{% url 'classroom:question_pick' section.pk a.pk %}">{% csrf_token %}
+   {% for q in bank %}<label class="opt" style="font-weight:400"><input type="checkbox" name="q" value="{{ q.pk }}"> <span class="muted">[{{ q.topic.number }}]</span> {{ q.stem|truncatechars:110 }}</label>{% endfor %}
+   <p><button class="btn2" type="submit">Thêm các câu đã chọn</button></p></form>
+  {% else %}<p class="muted">Ngân hàng chưa có câu hỏi phù hợp (đã duyệt, tự chấm được) ở chương này.</p>{% endif %}
+ </div>
+</div>
+<script>
+ (function () {
+  var k = document.getElementById('{{ qform.kind.id_for_label }}');
+  function sync() { document.querySelectorAll('#qf [data-kind]').forEach(function (d) { d.hidden = d.dataset.kind !== k.value; }); }
+  k.addEventListener('change', sync); sync();
+ })();
+</script>
+{% endif %}
+{% endblock %}
